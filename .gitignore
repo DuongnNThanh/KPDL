@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+
+# Phần web demo không đưa lên repo
+web/
+web_server.py

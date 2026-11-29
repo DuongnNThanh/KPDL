@@ -1,0 +1,88 @@
+Weka 3.8.7 - FilteredClassifier(StringToWordVector -R first -W 1000 -C -L, NaiveBayesMultinomial)
+
+########## 1+3. USE TRAINING SET va SUPPLIED TEST SET ##########
+
+Time taken to test model on training data: 0.29 seconds
+
+=== Error on training data ===
+
+Correctly Classified Instances        6107               91.8208 %
+Incorrectly Classified Instances       544                8.1792 %
+Kappa statistic                          0.8298
+Mean absolute error                      0.0863
+Root mean squared error                  0.2632
+Relative absolute error                 18.2302 %
+Root relative squared error             54.1135 %
+Total Number of Instances             6651     
+
+
+=== Detailed Accuracy By Class ===
+
+                 TP Rate  FP Rate  Precision  Recall   F-Measure  MCC      ROC Area  PRC Area  Class
+                 0,908    0,065    0,957      0,908    0,932      0,832    0,971     0,982     negative
+                 0,935    0,092    0,863      0,935    0,898      0,832    0,971     0,950     positive
+Weighted Avg.    0,918    0,075    0,921      0,918    0,919      0,832    0,971     0,969     
+
+
+=== Confusion Matrix ===
+
+    a    b   <-- classified as
+ 3718  378 |    a = negative
+  166 2389 |    b = positive
+
+Time taken to test model on test data: 0.15 seconds
+
+=== Error on test data ===
+
+Correctly Classified Instances        2587               90.7719 %
+Incorrectly Classified Instances       263                9.2281 %
+Kappa statistic                          0.8073
+Mean absolute error                      0.0946
+Root mean squared error                  0.2795
+Relative absolute error                 20.0564 %
+Root relative squared error             57.6538 %
+Total Number of Instances             2850     
+
+
+=== Detailed Accuracy By Class ===
+
+                 TP Rate  FP Rate  Precision  Recall   F-Measure  MCC      ROC Area  PRC Area  Class
+                 0,897    0,074    0,952      0,897    0,924      0,810    0,965     0,977     negative
+                 0,926    0,103    0,845      0,926    0,883      0,810    0,965     0,942     positive
+Weighted Avg.    0,908    0,085    0,912      0,908    0,908      0,810    0,965     0,964     
+
+
+=== Confusion Matrix ===
+
+    a    b   <-- classified as
+ 1591  183 |    a = negative
+   80  996 |    b = positive
+
+
+########## 2. CROSS-VALIDATION 10 FOLDS (seed 1) ##########
+=== Stratified cross-validation ===
+
+Correctly Classified Instances        6056               91.054  %
+Incorrectly Classified Instances       595                8.946  %
+Kappa statistic                          0.8139
+Mean absolute error                      0.0943
+Root mean squared error                  0.2773
+Relative absolute error                 19.9358 %
+Root relative squared error             57.0113 %
+Total Number of Instances             6651     
+
+
+=== Detailed Accuracy By Class ===
+
+                 TP Rate  FP Rate  Precision  Recall   F-Measure  MCC      ROC Area  PRC Area  Class
+                 0,901    0,074    0,951      0,901    0,925      0,816    ?         ?         negative
+                 0,926    0,099    0,854      0,926    0,888      0,816    ?         ?         positive
+Weighted Avg.    0,911    0,084    0,914      0,911    0,911      0,816    ?         ?         
+
+
+=== Confusion Matrix ===
+
+    a    b   <-- classified as
+ 3691  405 |    a = negative
+  190 2365 |    b = positive
+
