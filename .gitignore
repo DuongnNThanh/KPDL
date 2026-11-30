@@ -4,3 +4,5 @@ __pycache__/
 # Phần web demo không đưa lên repo
 web/
 web_server.py
+luu_du_lieu_mau.py
+samples/
