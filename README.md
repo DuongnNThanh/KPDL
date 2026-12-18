@@ -1,94 +1,97 @@
-# Phân tích cảm xúc bình luận tiếng Việt bằng Multinomial Naive Bayes
+# Phân tích cảm xúc bình luận tiếng Việt (Naive Bayes, J48, SMO & ABSA)
 
 Đồ án môn **Khai phá dữ liệu** – Nhóm 17, Khoa Công nghệ thông tin, Trường Đại học Thủy Lợi.
 
 Đề tài: *Xây dựng hệ thống phân tích cảm xúc bình luận tiếng Việt nhằm đánh giá mức độ hài lòng của khách hàng.*
 
-Mô hình đọc nội dung một bình luận sản phẩm và phân loại thành **positive** (hài lòng) hoặc **negative** (không hài lòng). Mô hình chỉ dùng văn bản bình luận, không dùng số sao.
+Mô hình đọc nội dung một bình luận sản phẩm (chỉ dùng văn bản `review`, loại bỏ hoàn toàn cột `rating` để chống rò rỉ nhãn) và thực hiện đồng thời:
 
-Thuật toán được làm hai lần:
+- **Phân lớp cảm xúc toàn bình luận** với 3 thuật toán chuẩn (**Multinomial Naive Bayes**, **J48 – C4.5**, **SMO – Linear SVM**) và phiên bản nâng cấp **SMO Bigram (1–2 gram) TF-IDF (94,00%)**;
+- **Mở rộng bài toán sang Phân tích cảm xúc theo khía cạnh (ABSA — 5 khía cạnh)** trên chính dữ liệu Shopee hiện có (Chất lượng sản phẩm, Giao hàng & Vận chuyển, Đóng gói & Bao bì, Giá cả, Dịch vụ & Tư vấn Shop), tích hợp phân tách mệnh đề tương phản, tách từ sạch emoji và xử lý phủ định tiếng Việt;
+- **Triển khai 100% Python thuần** (`dict`, `list`, `math`, `re`) không cần thư viện học máy ngoài khi chạy suy luận.
 
-- trên **Weka**;
-- bằng **Python thuần**: chỉ dùng `dict`, `list` và `math`, không dùng scikit-learn, pandas hay nltk.
+*(Mã nguồn phần Web demo được tách riêng tại repo [DuongnNThanh/web-KPDL](https://github.com/DuongnNThanh/web-KPDL).)*
 
-Hai kết quả được đối chiếu với nhau.
+## Kết quả thực nghiệm (Train 6.651 / Test 2.850, không dùng cột `rating`)
 
-## Kết quả
+### 1. So sánh các thuật toán phân lớp (1.358 từ khóa chuẩn `StringToWordVector -W 1000 -C -L`)
 
-| Chế độ đánh giá | Weka (FilteredClassifier) | Python thuần |
-|---|---|---|
-| Use training set (6.651 mẫu) | 91,8208 % – Kappa 0,8298 | 91,3396 % |
-| Cross-validation 10 folds | 91,0540 % – Kappa 0,8139 | – |
-| Supplied test set (2.850 mẫu) | **90,7719 %** – Kappa 0,8073 | **90,5614 %** |
+| Thuật toán | Use training set (6.651) | CV 10-folds (6.651) | Supplied test set (2.850) | Kappa (Test) | F-Measure (Test) | ROC Area (Test) |
+|---|---:|---:|---:|---:|---:|---:|
+| **Multinomial Naive Bayes (Weka)** | 91,8208% | 91,0540% | 90,7719% (2.587) | 0,8073 | 0,9084 | 0,9655 |
+| **Multinomial Naive Bayes (Python thuần)** | 91,3396% | – | 90,5614% (2.581) | – | 0,9063 | – |
+| **J48 – C4.5 (911 nút, 456 lá)** | 96,8727% | 83,7769% | 82,8421% (2.361) | 0,6351 | 0,8285 | 0,8568 |
+| **SMO – Linear SVM (Unigram)** | 97,0831% | 92,9184% | **92,2807% (2.630)** | 0,8350 | 0,9226 | 0,9710 |
+| **SMO Nâng cao – Bigram TF-IDF (12.000 đặc trưng)** | – | – | **94,0000% (2.679)** | **0,8718** | **0,9399** | **0,9857** |
 
-Hai cách làm lệch nhau 0,21 % trên tập Test. Lý do là cách chọn từ điển khác nhau:
+### 2. Mở rộng Phân tích cảm xúc theo khía cạnh (ABSA — 9.501 bình luận)
 
-- Weka (`StringToWordVector`) lấy 1.000 từ cho **mỗi lớp**, gộp lại được 1.358 từ.
-- Bản Python lấy 1.000 từ theo tần suất trên **toàn bộ tập Train**, được 1.005 từ.
+- Độ phủ 5 khía cạnh: **8.286 / 9.501 bình luận (87,21%)**, trong đó **53,42%** bình luận đề cập đồng thời từ 2 khía cạnh trở lên.
+- Điểm nghẽn tiêu cực lớn nhất: **Dịch vụ & Tư vấn Shop (70,51% tiêu cực)** và **Đóng gói & Bao bì (62,00% tiêu cực)**.
+- Độ chính xác trung bình (Macro Avg) trên 5 khía cạnh ở tập Test 30%: **SMO 92,25%** > **Naive Bayes 92,00%** > **J48 84,37%**.
 
 ## Cấu trúc thư mục
 
 ```
 ├── data/
-│   └── combined_reviews_dataset.csv   # dữ liệu gốc từ Kaggle (10.947 bản ghi)
-├── tao_du_lieu_train_test.py          # làm sạch + chia Train/Test 70/30
-├── cleaned_text_dataset.csv           # 9.501 mẫu sau làm sạch (review, label)
-├── train_text_70.csv                  # tập huấn luyện: 6.651 mẫu
-├── test_text_30.csv                   # tập kiểm thử: 2.850 mẫu
-├── train_naive_bayes.py               # cài đặt Multinomial Naive Bayes thuần Python
-├── nb_model.txt                       # mô hình đã huấn luyện (tệp văn bản)
-├── sentiment_app.py                   # ứng dụng dự đoán cảm xúc trên terminal
+│   └── combined_reviews_dataset.csv     # dữ liệu gốc từ Kaggle (10.947 bản ghi)
+├── tao_du_lieu_train_test.py            # làm sạch + chia Train/Test 70/30
+├── cleaned_text_dataset.csv             # 9.501 mẫu sau làm sạch (review, label)
+├── train_text_70.csv                    # tập huấn luyện: 6.651 mẫu
+├── test_text_30.csv                     # tập kiểm thử: 2.850 mẫu
+├── train_naive_bayes.py                 # cài đặt Multinomial Naive Bayes thuần Python
+├── so_sanh_nb_j48_smo.py                # thực nghiệm đối chiếu NB, J48, SMO (3 chế độ)
+├── phan_tich_cam_xuc_khia_canh.py       # khai phá & đánh giá ABSA 5 khía cạnh
+├── export_j48_model.py                  # xuất cây quyết định J48 -> j48_model.txt
+├── export_smo_model.py                  # xuất SMO Unigram -> smo_model.txt
+├── export_smo_bigram.py                 # xuất SMO Bigram TF-IDF -> smo_bigram_model.txt
+├── absa_analyzer.py                     # module suy luận thuần Python (4 mô hình + ABSA + phủ định)
+├── nb_model.txt                         # mô hình Multinomial Naive Bayes thuần văn bản
+├── j48_model.txt                        # mô hình cây quyết định J48 thuần văn bản (57 KB)
+├── smo_model.txt                        # mô hình SMO Unigram thuần văn bản (28,6 KB)
+├── smo_bigram_model.txt                 # mô hình SMO Bigram TF-IDF thuần văn bản (423 KB)
+├── sentiment_app.py                     # ứng dụng Terminal dự đoán 4 mô hình + ABSA
+├── bieu_do_mo_rong/                     # biểu đồ so sánh 3 thuật toán, ABSA & công thức
 └── weka/
-    ├── train_text_70.arff             # cùng dữ liệu, định dạng ARFF cho Weka
+    ├── train_text_70.arff               # dữ liệu ARFF cho Weka
     ├── test_text_30.arff
-    └── ket_qua_weka.txt               # đầu ra Weka của cả 3 chế độ đánh giá
+    └── ket_qua_weka.txt                 # đầu ra Weka của cả 3 chế độ đánh giá
 ```
 
 ## Cách chạy
 
-Chỉ cần **Python 3.8 trở lên**, không phải cài thêm thư viện nào.
+### Chạy ứng dụng suy luận Terminal (chỉ cần Python 3.8+, không cần thư viện ngoài)
 
 ```bash
-# 1. (Tùy chọn) Tạo lại tập Train/Test từ dữ liệu gốc - kết quả giống hệt các tệp CSV có sẵn
-python tao_du_lieu_train_test.py
-
-# 2. Huấn luyện, đánh giá trên Train/Test và lưu mô hình vào nb_model.txt
+# 1. Huấn luyện lại Naive Bayes thuần Python (tùy chọn)
 python train_naive_bayes.py
 
-# 3. Nhập bình luận để dự đoán (gõ 'demo' để chạy ví dụ mẫu, 'q' để thoát)
+# 2. Chạy ứng dụng Terminal dự đoán 4 mô hình + ABSA 5 khía cạnh (gõ 'demo' hoặc 'q')
 python sentiment_app.py
+```
+
+### Tái lập thực nghiệm so sánh 3 thuật toán, ABSA và xuất mô hình (cần `scikit-learn`, `numpy`, `scipy`)
+
+```bash
+python so_sanh_nb_j48_smo.py
+python phan_tich_cam_xuc_khia_canh.py
+python export_j48_model.py
+python export_smo_model.py
+python export_smo_bigram.py
 ```
 
 Trên Windows, nếu terminal hiện tiếng Việt bị lỗi, chạy `chcp 65001` trước.
 
-Ví dụ:
-
-```
-Nhập nội dung bình luận: Sản phẩm tốt, giao hàng nhanh
-P(positive | X) = 99.55% | P(negative | X) = 0.45%
-=> Positive (Khách hàng HÀI LÒNG với sản phẩm)
-```
-
 ## Quy trình xử lý dữ liệu
 
 1. Dữ liệu gốc có **10.947** bản ghi: 9.599 bình luận có dấu và 1.348 bình luận không dấu.
-2. Bỏ bản ghi trùng `id` (cùng một bình luận ở hai dạng có dấu và không dấu), còn **9.619** bản ghi.
-3. Thay ký tự xuống dòng, ký tự điều khiển, U+FFFC và dấu ngoặc kép bằng khoảng trắng.
-4. Bỏ **118** bản ghi mâu thuẫn (1–2 sao nhưng gán positive, 4–5 sao nhưng gán negative), còn **9.501** bản ghi.
-5. Xóa cột `rating`, để mô hình không đoán nhãn nhờ số sao thay vì đọc nội dung.
-6. Trộn ngẫu nhiên với seed 42 theo đúng thuật toán `Randomize` của Weka (mô phỏng `java.util.Random`). Sau đó lấy 30 % làm tập Test, giống `RemovePercentage` của Weka.
+2. Bỏ bản ghi trùng `id`, còn **9.619** bản ghi độc lập.
+3. Chuẩn hóa ký tự xuống dòng, ký tự điều khiển, `U+FFFC` và dấu ngoặc kép về khoảng trắng đơn.
+4. Bỏ **118** bản ghi mâu thuẫn (1–2 sao gán positive, 4–5 sao gán negative), còn **9.501** bản ghi sạch.
+5. Xóa cột `rating` trước khi huấn luyện để chống rò rỉ nhãn.
+6. Trộn ngẫu nhiên với seed `42` theo đúng `Randomize` của Weka và chia 70% Train / 30% Test (`RemovePercentage`).
 
 ## Tái lập kết quả trên Weka
-
-Dùng Weka 3.8.x. Cách làm trên giao diện Explorer:
-
-1. Mở `weka/train_text_70.arff`.
-2. Sang tab **Classify**, chọn `meta → FilteredClassifier`, rồi đặt:
-   - **filter**: `StringToWordVector`, với `attributeIndices = first`, `wordsToKeep = 1000`, `outputWordCounts = True`, `lowerCaseTokens = True`
-   - **classifier**: `bayes → NaiveBayesMultinomial`
-3. Chạy lần lượt Use training set, Cross-validation 10 folds và Supplied test set (chọn tệp `weka/test_text_30.arff`).
-
-Hoặc chạy bằng dòng lệnh:
 
 ```bash
 java -Dfile.encoding=UTF-8 -cp weka.jar weka.classifiers.meta.FilteredClassifier \
@@ -97,22 +100,11 @@ java -Dfile.encoding=UTF-8 -cp weka.jar weka.classifiers.meta.FilteredClassifier
   -W weka.classifiers.bayes.NaiveBayesMultinomial
 ```
 
-Weka phải đọc tệp theo bảng mã **UTF-8**. Trên Windows, bản cài đặt Weka mặc định dùng `fileEncoding=Cp1252` (cài đặt trong `RunWeka.ini`). Khi đó tiếng Việt bị đọc sai và kết quả lệch đi một chút, ví dụ 6108 thay vì 6107 mẫu đúng. Hãy sửa dòng đó thành `fileEncoding=utf-8`.
+## Nguồn dữ liệu & Tài liệu tham khảo
 
-## Hạn chế
-
-- Mô hình dùng bag-of-words: chỉ đếm từng từ riêng lẻ, không hiểu phủ định. Ví dụ câu "không hề bị kích ứng" có thể bị đoán là negative.
-- Mô hình học từ bình luận Shopee, chủ yếu về mỹ phẩm và hàng tiêu dùng. Với ngành hàng khác, độ chính xác có thể thấp hơn.
-- Từ điển chỉ có 1.005 từ. Bình luận không chứa từ nào trong từ điển sẽ bị báo là không dự đoán được.
-
-## Nguồn dữ liệu
-
-Bộ dữ liệu [Shopee Vietnamese Product Reviews Sentiment](https://www.kaggle.com/datasets/dduongdev/shopee-vietnamese-product-reviews-sentiment) trên Kaggle, phát hành theo giấy phép **Apache License 2.0**.
-
-Thư mục `data/` giữ nguyên tệp `combined_reviews_dataset.csv` của bộ dữ liệu. Các tệp `cleaned_text_dataset.csv`, `train_text_70.csv`, `test_text_30.csv` và `weka/*.arff` được nhóm tạo ra từ tệp đó bằng script `tao_du_lieu_train_test.py`. Những thay đổi so với dữ liệu gốc: bỏ bản ghi trùng `id`, làm sạch ký tự nhiễu, bỏ 118 bản ghi mâu thuẫn, xóa các cột `id` và `rating`, rồi chia thành tập Train và Test.
-
-## Tài liệu tham khảo
-
+- Bộ dữ liệu [Shopee Vietnamese Product Reviews Sentiment](https://www.kaggle.com/datasets/dduongdev/shopee-vietnamese-product-reviews-sentiment) trên Kaggle (Apache License 2.0).
 - TS. Trần Mạnh Tuấn, *Bài giảng Khai phá dữ liệu*, Khoa CNTT – Trường Đại học Thủy Lợi.
 - I. H. Witten, E. Frank, M. A. Hall, *Data Mining: Practical Machine Learning Tools and Techniques*.
-- Vũ Hữu Tiệp, [Machine Learning cơ bản – Bài 32: Naive Bayes Classifier](https://machinelearningcoban.com/2017/08/08/nbc/).
+- J. R. Quinlan, *C4.5: Programs for Machine Learning*, Morgan Kaufmann, 1993.
+- J. C. Platt, *Fast Training of Support Vector Machines using Sequential Minimal Optimization*, MIT Press, 1998.
+- Bing Liu, *Sentiment Analysis and Opinion Mining*, Morgan & Claypool, 2012.
